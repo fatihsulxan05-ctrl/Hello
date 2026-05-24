@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Bell } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
+import { Bell, CheckCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -59,6 +60,7 @@ export default function MenuPage() {
   const [activeCategory, setActiveCategory] = useState<string>("all");
   const [restaurantLogo] = useState<string | null>(() => { try { return localStorage.getItem("restaurant_logo"); } catch { return null; } });
   const [langMenuOpen, setLangMenuOpen] = useState(false);
+  const [waiterCalled, setWaiterCalled] = useState(false);
 
   const { data: menuData = [] } = useQuery({
     queryKey: ["menu"],
@@ -86,7 +88,10 @@ export default function MenuPage() {
         body: JSON.stringify({ tableId })
       });
     },
-    onSuccess: () => alert("Garson çağrıldı!")
+    onSuccess: () => {
+      setWaiterCalled(true);
+      setTimeout(() => setWaiterCalled(false), 4000);
+    }
   });
 
   const allCategory: Category = {
@@ -222,18 +227,62 @@ export default function MenuPage() {
         </div>
       </main>
 
-      {/* Sticky Bottom Bar — only waiter call */}
+      {/* Sticky Bottom Bar — waiter call with animation */}
       <div className="absolute bottom-0 inset-x-0 p-6 pb-8 bg-gradient-to-t from-background via-background/95 to-transparent pointer-events-none">
-        <button
-          onClick={() => callWaiter.mutate()}
-          disabled={callWaiter.isPending}
-          className="pointer-events-auto w-full flex items-center justify-center gap-3 bg-secondary text-foreground py-4 rounded-2xl font-bold shadow-lg hover:scale-[0.98] active:scale-95 transition-all border border-border/50"
-        >
-          <Bell className="w-5 h-5" />
-          <span className="text-sm tracking-wide uppercase">
-            {lang === "tr" ? "Garson Çağır" : lang === "en" ? "Call Waiter" : lang === "or" ? "Garsonii Waaму" : "ዌይተር ጥራ"}
-          </span>
-        </button>
+        <AnimatePresence mode="wait">
+          {waiterCalled ? (
+            <motion.div
+              key="success"
+              initial={{ scale: 0.85, opacity: 0, y: 10 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.85, opacity: 0, y: 10 }}
+              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              className="pointer-events-auto w-full flex items-center justify-center gap-3 bg-green-500 text-white py-4 rounded-2xl font-bold shadow-lg shadow-green-500/30"
+            >
+              <motion.div
+                initial={{ scale: 0, rotate: -90 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: "spring", stiffness: 500, damping: 20, delay: 0.05 }}
+              >
+                <CheckCircle className="w-5 h-5" />
+              </motion.div>
+              <span className="text-sm tracking-wide uppercase">
+                {lang === "tr" ? "Garson Yolda!" : lang === "en" ? "Waiter is Coming!" : lang === "or" ? "Garsoniin Dhufa!" : "ዌይተሩ እየመጣ ነው!"}
+              </span>
+
+              {/* countdown bar */}
+              <motion.div
+                className="absolute bottom-0 left-0 h-1 bg-white/40 rounded-b-2xl"
+                initial={{ width: "100%" }}
+                animate={{ width: "0%" }}
+                transition={{ duration: 4, ease: "linear" }}
+              />
+            </motion.div>
+          ) : (
+            <motion.button
+              key="idle"
+              initial={{ scale: 0.85, opacity: 0, y: 10 }}
+              animate={{ scale: 1, opacity: 1, y: 0 }}
+              exit={{ scale: 0.85, opacity: 0, y: 10 }}
+              transition={{ type: "spring", stiffness: 400, damping: 25 }}
+              onClick={() => callWaiter.mutate()}
+              disabled={callWaiter.isPending}
+              className="pointer-events-auto relative w-full flex items-center justify-center gap-3 bg-secondary text-foreground py-4 rounded-2xl font-bold shadow-lg border border-border/50 active:scale-95 transition-transform disabled:opacity-60"
+            >
+              <motion.div
+                animate={callWaiter.isPending ? { rotate: [0, -15, 15, -15, 15, 0] } : {}}
+                transition={{ duration: 0.5, repeat: Infinity, repeatDelay: 0.8 }}
+              >
+                <Bell className="w-5 h-5" />
+              </motion.div>
+              <span className="text-sm tracking-wide uppercase">
+                {callWaiter.isPending
+                  ? (lang === "tr" ? "Çağırılıyor..." : lang === "en" ? "Calling..." : lang === "or" ? "Waamamaa..." : "እየጠሩ ነው...")
+                  : (lang === "tr" ? "Garson Çağır" : lang === "en" ? "Call Waiter" : lang === "or" ? "Garsonii Waami" : "ዌይተር ጥራ")}
+              </span>
+            </motion.button>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   );
