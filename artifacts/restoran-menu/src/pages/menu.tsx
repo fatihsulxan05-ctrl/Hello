@@ -1,9 +1,8 @@
 import React, { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import { Bell, ShoppingBag, Plus, Minus, X } from "lucide-react";
+import { Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useParams } from "wouter";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useMutation } from "@tanstack/react-query";
 
 const API_BASE = "/api";
 
@@ -55,16 +54,11 @@ export default function MenuPage() {
   if (!hasQrParam && !hasSession) {
     return <QrGate tableId={tableId} />;
   }
-  
+
   const [lang, setLang] = useState<Lang>("tr");
   const [activeCategory, setActiveCategory] = useState<string>("all");
-  const [favorites, setFavorites] = useState<Set<string>>(new Set());
-  const [cart, setCart] = useState<Record<string, number>>({});
-  const [isCartOpen, setIsCartOpen] = useState(false);
   const [restaurantLogo] = useState<string | null>(() => { try { return localStorage.getItem("restaurant_logo"); } catch { return null; } });
   const [langMenuOpen, setLangMenuOpen] = useState(false);
-  
-  const queryClient = useQueryClient();
 
   const { data: menuData = [] } = useQuery({
     queryKey: ["menu"],
@@ -95,51 +89,6 @@ export default function MenuPage() {
     onSuccess: () => alert("Garson çağrıldı!")
   });
 
-  const createOrder = useMutation({
-    mutationFn: async () => {
-      const items = Object.entries(cart).map(([menuItemId, quantity]) => ({
-        menuItemId,
-        quantity,
-        note: ""
-      }));
-      await fetch(`${API_BASE}/orders`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tableId, items })
-      });
-    },
-    onSuccess: () => {
-      setCart({});
-      setIsCartOpen(false);
-      alert("Siparişiniz alındı!");
-    }
-  });
-
-  const addToCart = (id: string) => {
-    setCart(prev => ({ ...prev, [id]: (prev[id] || 0) + 1 }));
-  };
-
-  const removeFromCart = (id: string) => {
-    setCart(prev => {
-      const next = { ...prev };
-      if (next[id] > 1) {
-        next[id]--;
-      } else {
-        delete next[id];
-      }
-      return next;
-    });
-  };
-
-  const toggleFavorite = (id: string) => {
-    setFavorites(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
-
   const allCategory: Category = {
     id: "all",
     name: { tr: "Tümü", en: "All", or: "Hundumaa", am: "ሁሉም" },
@@ -148,15 +97,9 @@ export default function MenuPage() {
 
   const allTabs = [allCategory, ...categories];
 
-  const filteredItems = activeCategory === "all" 
-    ? menuData 
+  const filteredItems = activeCategory === "all"
+    ? menuData
     : menuData.filter(item => item.category === activeCategory);
-
-  const cartTotalItems = Object.values(cart).reduce((a, b) => a + b, 0);
-  const cartTotalPrice = Object.entries(cart).reduce((total, [id, qty]) => {
-    const item = menuData.find(i => i.id === id);
-    return total + (item?.price || 0) * qty;
-  }, 0);
 
   const getLocalized = (map: LangMap | undefined, l: Lang) => {
     if (!map) return "";
@@ -226,7 +169,7 @@ export default function MenuPage() {
           )}
         </div>
 
-        {/* Category Tabs — horizontal scroll (original style) */}
+        {/* Category Tabs */}
         <div className="flex gap-2 overflow-x-auto py-3 px-6 no-scrollbar snap-x bg-background">
           {allTabs.map((category) => {
             const isActive = activeCategory === category.id;
@@ -249,139 +192,48 @@ export default function MenuPage() {
       </header>
 
       {/* Menu Grid */}
-      <main className="flex-1 px-4 py-6 overflow-y-auto pb-32 bg-[#F8F5F2]">
+      <main className="flex-1 px-4 py-6 overflow-y-auto pb-28 bg-[#F8F5F2]">
         <div key={activeCategory} className="grid grid-cols-2 gap-4">
           {filteredItems.map((item) => (
             <div
               key={item.id}
-              className="group flex flex-col bg-card rounded-[1.25rem] overflow-hidden shadow-sm border border-border/40 hover:shadow-md transition-shadow relative"
+              className="group flex flex-col bg-card rounded-[1.25rem] overflow-hidden shadow-sm border border-border/40 hover:shadow-md transition-shadow"
             >
               <div className="relative aspect-square overflow-hidden bg-muted">
-                <img 
-                  src={item.image} 
-                  alt={getLocalized(item.name, lang)} 
+                <img
+                  src={item.image}
+                  alt={getLocalized(item.name, lang)}
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
                   loading="lazy"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
-              
+
               <div className="p-3 flex flex-col flex-1">
-                <h3 className="font-serif font-bold text-foreground leading-tight text-sm mb-1">{getLocalized(item.name, lang)}</h3>
+                <h3 className="font-serif font-bold text-foreground leading-tight text-sm mb-1">
+                  {getLocalized(item.name, lang)}
+                </h3>
                 <p className="text-[11px] text-muted-foreground leading-snug line-clamp-2 flex-1 mb-2">
                   {getLocalized(item.description, lang)}
                 </p>
-                <div className="mt-auto flex items-center justify-between">
-                  <span className="font-semibold text-primary">{item.price} Br</span>
-                  {cart[item.id] ? (
-                    <div className="flex items-center gap-1">
-                      <button onClick={() => removeFromCart(item.id)} className="w-6 h-6 rounded-full bg-primary/10 text-primary flex items-center justify-center">
-                        <Minus className="w-3 h-3" />
-                      </button>
-                      <span className="text-xs font-bold w-4 text-center">{cart[item.id]}</span>
-                      <button onClick={() => addToCart(item.id)} className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center">
-                        <Plus className="w-3 h-3" />
-                      </button>
-                    </div>
-                  ) : (
-                    <button onClick={() => addToCart(item.id)} className="w-6 h-6 rounded-full bg-primary text-white flex items-center justify-center">
-                      <Plus className="w-3 h-3" />
-                    </button>
-                  )}
-                </div>
+                <span className="font-semibold text-primary mt-auto">{item.price} Br</span>
               </div>
             </div>
           ))}
         </div>
       </main>
 
-      {/* Cart Sheet */}
-      <AnimatePresence>
-        {isCartOpen && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 bg-black/40 z-30"
-              onClick={() => setIsCartOpen(false)}
-            />
-            <motion.div
-              initial={{ y: "100%" }}
-              animate={{ y: 0 }}
-              exit={{ y: "100%" }}
-              transition={{ type: "spring", damping: 30, stiffness: 300 }}
-              className="fixed bottom-0 left-0 right-0 z-40 bg-white rounded-t-3xl p-6 max-h-[80vh] overflow-y-auto shadow-2xl max-w-[430px] mx-auto"
-            >
-              <div className="flex items-center justify-between mb-5">
-                <h2 className="text-xl font-bold text-slate-900">Sepetim</h2>
-                <button onClick={() => setIsCartOpen(false)} className="p-2 rounded-full hover:bg-slate-100">
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <div className="space-y-3 mb-6">
-                {Object.entries(cart).map(([id, qty]) => {
-                  const item = menuData.find(i => i.id === id);
-                  if (!item) return null;
-                  return (
-                    <div key={id} className="flex items-center gap-3">
-                      <img src={item.image} alt={getLocalized(item.name, lang)} className="w-12 h-12 rounded-xl object-cover" />
-                      <div className="flex-1">
-                        <p className="font-semibold text-sm">{getLocalized(item.name, lang)}</p>
-                        <p className="text-primary text-sm">{item.price * qty} Br</p>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button onClick={() => removeFromCart(id)} className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center">
-                          <Minus className="w-3 h-3" />
-                        </button>
-                        <span className="text-sm font-bold w-4 text-center">{qty}</span>
-                        <button onClick={() => addToCart(id)} className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center">
-                          <Plus className="w-3 h-3" />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-              <div className="border-t pt-4">
-                <div className="flex justify-between font-bold text-lg mb-4">
-                  <span>Toplam</span>
-                  <span className="text-primary">{cartTotalPrice} Br</span>
-                </div>
-                <button
-                  onClick={() => createOrder.mutate()}
-                  disabled={createOrder.isPending}
-                  className="w-full bg-primary text-white py-4 rounded-2xl font-bold text-base hover:bg-primary/90 transition-colors disabled:opacity-50"
-                >
-                  {createOrder.isPending ? "Gönderiliyor..." : "Sipariş Ver"}
-                </button>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
-
-      {/* Sticky Bottom Bar */}
-      <div className="absolute bottom-0 inset-x-0 p-6 bg-gradient-to-t from-background via-background/95 to-transparent pointer-events-none pb-8 flex gap-4">
-        <button 
+      {/* Sticky Bottom Bar — only waiter call */}
+      <div className="absolute bottom-0 inset-x-0 p-6 pb-8 bg-gradient-to-t from-background via-background/95 to-transparent pointer-events-none">
+        <button
           onClick={() => callWaiter.mutate()}
           disabled={callWaiter.isPending}
-          className="pointer-events-auto flex-1 flex items-center justify-center gap-3 bg-secondary text-foreground py-4 rounded-2xl font-bold shadow-lg hover:scale-[0.98] active:scale-95 transition-all border border-border/50"
+          className="pointer-events-auto w-full flex items-center justify-center gap-3 bg-secondary text-foreground py-4 rounded-2xl font-bold shadow-lg hover:scale-[0.98] active:scale-95 transition-all border border-border/50"
         >
           <Bell className="w-5 h-5" />
-          <span className="text-sm tracking-wide uppercase">Garson Çağır</span>
+          <span className="text-sm tracking-wide uppercase">
+            {lang === "tr" ? "Garson Çağır" : lang === "en" ? "Call Waiter" : lang === "or" ? "Garsonii Waaму" : "ዌይተር ጥራ"}
+          </span>
         </button>
-        {cartTotalItems > 0 && (
-          <button 
-            onClick={() => setIsCartOpen(true)}
-            className="pointer-events-auto flex items-center justify-center gap-2 bg-primary text-white py-4 px-5 rounded-2xl font-bold shadow-lg hover:scale-[0.98] active:scale-95 transition-all relative"
-          >
-            <ShoppingBag className="w-5 h-5" />
-            <span className="absolute -top-2 -right-2 w-5 h-5 bg-white text-primary text-xs font-bold rounded-full flex items-center justify-center shadow">
-              {cartTotalItems}
-            </span>
-          </button>
-        )}
       </div>
     </div>
   );
