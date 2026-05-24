@@ -229,7 +229,7 @@ export default function MenuPage() {
         </div>
 
         {/* Category Tabs */}
-        <div className="flex gap-2 overflow-x-auto py-3 px-6 no-scrollbar snap-x bg-background">
+        <div className="flex flex-wrap gap-2 py-3 px-4 bg-background">
           {allTabs.map((category) => {
             const isActive = activeCategory === category.id;
             return (
@@ -237,7 +237,7 @@ export default function MenuPage() {
                 key={category.id}
                 onClick={() => setActiveCategory(category.id)}
                 className={cn(
-                  "snap-start px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 flex-shrink-0",
+                  "px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 flex-shrink-0",
                   isActive
                     ? "bg-primary text-white shadow-md shadow-primary/30"
                     : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
