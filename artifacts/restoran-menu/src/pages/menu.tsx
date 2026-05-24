@@ -184,52 +184,50 @@ export default function MenuPage() {
 
           <h1 className="relative font-serif text-3xl font-bold text-white tracking-[0.15em] uppercase drop-shadow-lg">AL-RISALA</h1>
           <p className="relative text-[#C1440E] text-sm font-bold tracking-[0.3em] mt-1">الرسالة</p>
-
-          {/* Language button */}
-          <div className="absolute top-4 right-4">
-            <div className="relative">
-              <button
-                onClick={() => setLangMenuOpen(o => !o)}
-                className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-full text-xs font-bold uppercase text-white transition-colors"
-              >
-                <span>{lang === "tr" ? "🇹🇷" : lang === "en" ? "🇬🇧" : "🇪🇹"}</span>
-                <span>{lang.toUpperCase()}</span>
-                <span className="text-white/60 text-[10px]">▾</span>
-              </button>
-              {langMenuOpen && (
-                <>
-                  <div className="fixed inset-0 z-40" onClick={() => setLangMenuOpen(false)} />
-                  <div className="absolute right-0 top-9 z-50 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden w-44 py-1">
-                    {([
-                      { code: "tr", flag: "🇹🇷", label: "Türkçe" },
-                      { code: "en", flag: "🇬🇧", label: "English" },
-                      { code: "or", flag: "🇪🇹", label: "Afaan Oromoo" },
-                      { code: "am", flag: "🇪🇹", label: "አማርኛ" },
-                    ] as { code: Lang; flag: string; label: string }[]).map(({ code, flag, label }) => (
-                      <button
-                        key={code}
-                        onClick={() => { setLang(code); setLangMenuOpen(false); }}
-                        className={cn(
-                          "w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors",
-                          lang === code
-                            ? "bg-primary/10 text-primary font-semibold"
-                            : "text-slate-700 hover:bg-slate-50"
-                        )}
-                      >
-                        <span className="text-base">{flag}</span>
-                        <span className="flex-1 text-left">{label}</span>
-                        {lang === code && <span className="text-primary text-xs">✓</span>}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
         </div>
 
-        {/* Category Tabs */}
-        <div className="flex flex-wrap gap-2 py-3 px-4 bg-background">
+        {/* Language button — fixed so it's never clipped by overflow-hidden parents */}
+        <div className="fixed top-4 right-4 z-50">
+          <button
+            onClick={() => setLangMenuOpen(o => !o)}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-full text-xs font-bold uppercase text-white transition-colors backdrop-blur-sm"
+          >
+            <span>{lang === "tr" ? "🇹🇷" : lang === "en" ? "🇬🇧" : "🇪🇹"}</span>
+            <span>{lang.toUpperCase()}</span>
+            <span className="text-white/60 text-[10px]">▾</span>
+          </button>
+          {langMenuOpen && (
+            <>
+              <div className="fixed inset-0 z-40" onClick={() => setLangMenuOpen(false)} />
+              <div className="fixed top-14 right-4 z-50 bg-white rounded-2xl shadow-2xl border border-slate-100 overflow-hidden w-48 py-1">
+                {([
+                  { code: "tr", flag: "🇹🇷", label: "Türkçe" },
+                  { code: "en", flag: "🇬🇧", label: "English" },
+                  { code: "or", flag: "🇪🇹", label: "Afaan Oromoo" },
+                  { code: "am", flag: "🇪🇹", label: "አማርኛ" },
+                ] as { code: Lang; flag: string; label: string }[]).map(({ code, flag, label }) => (
+                  <button
+                    key={code}
+                    onClick={() => { setLang(code); setLangMenuOpen(false); }}
+                    className={cn(
+                      "w-full flex items-center gap-3 px-4 py-3 text-sm transition-colors",
+                      lang === code
+                        ? "bg-primary/10 text-primary font-semibold"
+                        : "text-slate-700 hover:bg-slate-50"
+                    )}
+                  >
+                    <span className="text-base">{flag}</span>
+                    <span className="flex-1 text-left">{label}</span>
+                    {lang === code && <span className="text-primary text-xs font-bold">✓</span>}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
+        </div>
+
+        {/* Category Tabs — horizontal scroll (original style) */}
+        <div className="flex gap-2 overflow-x-auto py-3 px-6 no-scrollbar snap-x bg-background">
           {allTabs.map((category) => {
             const isActive = activeCategory === category.id;
             return (
@@ -237,7 +235,7 @@ export default function MenuPage() {
                 key={category.id}
                 onClick={() => setActiveCategory(category.id)}
                 className={cn(
-                  "px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 flex-shrink-0",
+                  "snap-start px-4 py-2 rounded-full text-sm font-semibold transition-all duration-200 flex-shrink-0",
                   isActive
                     ? "bg-primary text-white shadow-md shadow-primary/30"
                     : "text-muted-foreground hover:text-foreground hover:bg-secondary/50"
